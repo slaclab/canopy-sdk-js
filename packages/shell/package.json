@@ -57,17 +57,17 @@
   },
   "devDependencies": {
     "@carbon/icons-react": "^11.92.0",
-    "@carbon/react": "^1.111.0",
-    "@carbon/styles": "1.110.0",
+    "@carbon/react": "^1.121.0",
+    "@carbon/styles": "1.120.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "jsdom": "^31.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "~6.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
