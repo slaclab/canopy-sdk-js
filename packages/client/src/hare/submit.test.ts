@@ -413,6 +413,37 @@ describe('write-outcome table', () => {
     });
   });
 
+  it("refuses a write canopy's API-key check turns away, with the row text and not the server's", () => {
+    const cases: Array<[number, string, WriteOutcomeRowId, string]> = [
+      [401, 'invalid_api_key', 'access-refused-401', 'Invalid API key'],
+      [401, 'invalid_api_key', 'access-refused-401', 'Missing X-API-Key header'],
+      [
+        403,
+        'insufficient_write_access',
+        'access-refused-403-write',
+        'API key does not have write access',
+      ],
+      [
+        403,
+        'insufficient_module_access',
+        'access-refused-403-module',
+        "API key is not scoped to 'hare'",
+      ],
+    ];
+    for (const [status, code, row, serverDetail] of cases) {
+      expect(outcomeFromResponse(false, status, envelope(code, serverDetail)), code).toEqual({
+        outcome: 'refused',
+        row,
+        code,
+        status,
+        detail: vectors.rows[row]!.toast,
+        coalesced: false,
+      });
+    }
+    // Nothing was written: none of them is an unknown outcome.
+    expect(outcomeFromResponse(false, 401, '{"code":"invalid_api_key"}').outcome).toBe('refused');
+  });
+
   it('reads a 2xx as written only when its body is a JSON object with a string pv', () => {
     const unknown = (status: number) => ({
       outcome: 'unknown',

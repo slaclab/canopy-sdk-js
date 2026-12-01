@@ -4,11 +4,12 @@
 // canopy owns the write-outcome contract. Its one definition is the vector
 // file `src/canopy/contracts/write_outcome_vectors.json` in the canopy
 // repository: one entry per row, each row one way a screen write can end
-// (refused by the PV connector, refused by the panel server in front of canopy,
-// the readback did not match, no reply, the control target changed, ...), with
-// its HTTP status, envelope `code` and the toast text the viewer shows. A row
-// id names who decides the outcome and how: `connector-refused`,
-// `front-refused-401`, `client-unknown`. The vector file's `about` field
+// (refused by the PV connector, refused by canopy's API-key check, refused by
+// the panel server in front of canopy, the readback did not match, no reply,
+// the control target changed, ...), with its HTTP status, envelope `code` and
+// the toast text the viewer shows. A row id names who decides the outcome and
+// how: `connector-refused`, `access-refused-401`, `front-refused-401`,
+// `client-unknown`. The vector file's `about` field
 // describes the fields of a row; the canopy server and this client both map
 // their outcomes from it.
 //
@@ -67,6 +68,9 @@ const TARGET_OR_WRITES_CHANGED = 'the control target or its write state changed;
 const WRITES_CHANGED = 'the write state of this target changed; nothing written';
 const UNKNOWN = 'outcome unknown — check the readback';
 const FRONT_REFUSED = 'the panel server refused this write; nothing written';
+const KEY_REFUSED = 'the API key was not accepted; nothing written';
+const NO_WRITE_SCOPE = 'the API key may not write; nothing written';
+const NO_MODULE_SCOPE = 'the API key may not reach Hare; nothing written';
 
 /** Freeze every row and then the table, so no caller can edit the shared rows. */
 function frozenRows(
@@ -133,6 +137,27 @@ export const WRITE_OUTCOME_ROWS: Readonly<Record<WriteOutcomeRowId, WriteOutcome
     status: 502,
     code: 'pv_write_unknown',
     detail: UNKNOWN,
+    dynamic: false,
+  },
+  'access-refused-401': {
+    outcome: 'refused',
+    status: 401,
+    code: 'invalid_api_key',
+    detail: KEY_REFUSED,
+    dynamic: false,
+  },
+  'access-refused-403-write': {
+    outcome: 'refused',
+    status: 403,
+    code: 'insufficient_write_access',
+    detail: NO_WRITE_SCOPE,
+    dynamic: false,
+  },
+  'access-refused-403-module': {
+    outcome: 'refused',
+    status: 403,
+    code: 'insufficient_module_access',
+    detail: NO_MODULE_SCOPE,
     dynamic: false,
   },
   'writes-not-enabled': {
@@ -216,8 +241,10 @@ export const WRITE_OUTCOME_NOT_SENT_DETAIL =
  * How each recognised envelope code maps: the row whose outcome it takes and
  * whose default detail stands in for a missing one, and whether the server's
  * own detail is the toast. Server rows (`pv_*`) carry toast text as their
- * detail; FRONT's access gate (`invalid_access_credential`) does not, so its
- * row text is used. Any other code is row `client-unknown`.
+ * detail; canopy's API-key check (`invalid_api_key`,
+ * `insufficient_write_access`, `insufficient_module_access`) and FRONT's
+ * access gate (`invalid_access_credential`) do not, so their row text is used.
+ * Any other code is row `client-unknown`.
  */
 const CODE_ROWS: Readonly<Record<string, { row: OutcomeRowId; serverDetail: boolean }>> = {
   pv_write_refused: { row: 'connector-refused', serverDetail: true },
@@ -226,6 +253,9 @@ const CODE_ROWS: Readonly<Record<string, { row: OutcomeRowId; serverDetail: bool
   pv_write_mismatch: { row: 'mismatch', serverDetail: true },
   pv_write_unconfirmed: { row: 'unconfirmed', serverDetail: true },
   pv_write_unknown: { row: 'connector-unknown', serverDetail: true },
+  invalid_api_key: { row: 'access-refused-401', serverDetail: false },
+  insufficient_write_access: { row: 'access-refused-403-write', serverDetail: false },
+  insufficient_module_access: { row: 'access-refused-403-module', serverDetail: false },
   invalid_access_credential: { row: 'front-refused-401', serverDetail: false },
 };
 
