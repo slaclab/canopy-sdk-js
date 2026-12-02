@@ -73,7 +73,8 @@ function zoneDeclarations(zone: Zone): Map<string, string> {
   declarations.set('--cds-layer', `var(--cds-layer-01, #${d}11111)`);
   declarations.set('--cds-field', `var(--cds-field-01, #${d}22222)`);
   declarations.set('--cds-border-subtle', `var(--cds-border-subtle-00, #${d}33333)`);
-  // Declared in the two light zones only, as Carbon does with notification-action-hover.
+  // Declared in the two light zones only, as Carbon did with notification-action-hover before
+  // @carbon/styles 1.120.
   if (zone === 'white' || zone === 'g10') declarations.set('--cds-light-only', '#0050e6');
   for (let i = 0; i < 200; i += 1) declarations.set(`--cds-filler-${i}`, `#${d}0${i % 10}000`);
   return declarations;
@@ -809,11 +810,11 @@ describe('the pinned @carbon/styles', () => {
   it('declares the zone tokens the contract was written against', () => {
     const parsed = parseStylesheet(readCarbonStylesheet());
 
-    expect(ZONES.map((zone: Zone) => parsed.zones[zone].size)).toEqual([327, 327, 326, 326]);
+    expect(ZONES.map((zone: Zone) => parsed.zones[zone].size)).toEqual([327, 327, 327, 327]);
     expect(parsed.zoneTokens).toHaveLength(327);
     expect(
       ZONES.filter((zone: Zone) => parsed.zones[zone].has('--cds-notification-action-hover'))
-    ).toEqual(['white', 'g10']);
+    ).toEqual(['white', 'g10', 'g90', 'g100']);
     expect(Object.keys(parsed.aliases)).toHaveLength(15);
     expect(parsed.aliases['--cds-border-subtle']).toBe('--cds-border-subtle-00');
     expect(
@@ -821,10 +822,10 @@ describe('the pinned @carbon/styles', () => {
     ).toEqual([['--cds-border-subtle', '--cds-border-subtle-00']]);
   });
 
-  it('reads 19 type sizes and the two code families through var()', () => {
+  it('reads 23 type sizes and the two code families through var()', () => {
     const { typeTokens } = parseStylesheet(readCarbonStylesheet());
 
-    expect(typeTokens.filter((name: string) => name.endsWith('-font-size'))).toHaveLength(19);
+    expect(typeTokens.filter((name: string) => name.endsWith('-font-size'))).toHaveLength(23);
     expect(typeTokens.filter((name: string) => name.endsWith('-font-family'))).toEqual([
       '--cds-code-01-font-family',
       '--cds-code-02-font-family',

@@ -59,7 +59,7 @@ describe('the committed wiring map', () => {
       expect(Object.keys(committed[group]).sort()).toEqual([...enumerated[group]].sort());
     }
     expect(enumerated.zone).toHaveLength(327);
-    expect(enumerated.type).toHaveLength(21);
+    expect(enumerated.type).toHaveLength(25);
     expect(enumerated.layout).toEqual([
       '--cds-layout-size-height-sm',
       '--cds-layout-size-height-xs',

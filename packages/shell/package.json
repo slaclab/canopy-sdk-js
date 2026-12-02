@@ -57,8 +57,8 @@
   },
   "devDependencies": {
     "@carbon/icons-react": "^11.92.0",
-    "@carbon/react": "^1.111.0",
-    "@carbon/styles": "1.110.0",
+    "@carbon/react": "^1.121.0",
+    "@carbon/styles": "1.120.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.6",
