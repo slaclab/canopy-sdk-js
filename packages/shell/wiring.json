@@ -823,6 +823,7 @@
     "--cds-body-02-font-size": "var(--canopy-text-lg)",
     "--cds-body-compact-01-font-size": "var(--canopy-text-md)",
     "--cds-body-compact-02-font-size": "var(--canopy-text-lg)",
+    "--cds-body-long-01-font-size": "var(--canopy-text-md)",
     "--cds-body-short-01-font-size": "var(--canopy-text-md)",
     "--cds-code-01-font-family": "var(--canopy-font-mono)",
     "--cds-code-01-font-size": "var(--canopy-text-sm)",
@@ -842,10 +843,15 @@
     "--cds-heading-06-font-size": {
       "carbon": "display sizes, unused in these apps"
     },
+    "--cds-heading-07-font-size": {
+      "carbon": "display sizes, unused in these apps"
+    },
     "--cds-heading-compact-01-font-size": "var(--canopy-text-md)",
+    "--cds-heading-compact-02-font-size": "var(--canopy-text-lg)",
     "--cds-helper-text-01-font-size": "var(--canopy-text-sm)",
     "--cds-label-01-font-size": "var(--canopy-text-sm)",
     "--cds-label-02-font-size": "var(--canopy-text-md)",
+    "--cds-productive-heading-01-font-size": "var(--canopy-text-md)",
     "--cds-productive-heading-03-font-size": {
       "carbon": "display sizes, unused in these apps"
     },
