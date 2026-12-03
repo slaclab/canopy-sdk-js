@@ -442,7 +442,10 @@ The eight tile-bar, weight and layer names (`bar-h`, `bar-icon`, `tab-min-w`,
 `tab-max-w`, `tab-underline`, `weight-medium`, `shadow-dropdown`,
 `z-dropdown`) have no Carbon counterpart. Their standalone value is a chosen
 literal (`36px`, `14px`, `96px`, `220px`, `2px`, `500`, a light and a dark
-dropdown shadow, `100`), not a Carbon value.
+dropdown shadow, `100`), not a Carbon value. canopy-screen-runtime's tile bar
+reads `bar-icon`, `tab-min-w`, `tab-max-w` and `tab-underline` under the gate
+only, so a standalone page keeps the bar's own lengths (12px icons, a 1px
+accent), not these literals.
 
 ### Versioning
 
@@ -476,8 +479,18 @@ read by the app as `--canopy-<name>`:
 | Weights  | `weight-medium`                                                    |
 | Layers   | `shadow-dropdown`, `z-dropdown`                                    |
 
-The tile-bar, weight and layer names have no consumer in `host-contract.css`:
-canopy-screen-runtime's tile bar reads them.
+The tile-bar, weight and layer names have no consumer in `host-contract.css`.
+canopy-screen-runtime reads seven of them:
+
+| Name                                                  | Read by                      | Since                            |
+| ----------------------------------------------------- | ---------------------------- | -------------------------------- |
+| `bar-h`                                               | the tile bar's height        | slaclab/canopy-screen-runtime#38 |
+| `tab-min-w`, `tab-max-w`, `bar-icon`, `tab-underline` | the tile bar, under the gate | slaclab/canopy-screen-runtime#64 |
+| `shadow-dropdown`, `z-dropdown`                       | the runtime's popup menu     | slaclab/canopy-screen-runtime#39 |
+
+`weight-medium` has no reader yet. The probe rows cover the five tile-bar
+names; `weight-medium` and the two dropdown names have none, since the probe
+runner compares colours, font families and lengths only.
 
 ### What the server that delivers the page does
 

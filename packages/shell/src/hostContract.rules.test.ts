@@ -33,8 +33,11 @@ const TOKENS = JSON.parse(read('tokens.json')) as Tokens;
 const SHEET = read('host-contract.css');
 const NAMES = Object.keys(TOKENS.names);
 /**
- * The tile-bar names: canopy-screen-runtime's tile bar reads them, this sheet has no component
- * they style, so I-1's consumer rule does not apply to them.
+ * The tile-bar, weight and layer names: this sheet has no component they style, so I-1's consumer
+ * rule does not apply to them. canopy-screen-runtime reads seven: its tile bar reads bar-h
+ * (slaclab/canopy-screen-runtime#38) and, under the host gate, tab-min-w, tab-max-w, bar-icon and
+ * tab-underline (#64); its popup menu reads shadow-dropdown and z-dropdown (#39). weight-medium
+ * has no reader yet.
  */
 const TILE_BAR_NAMES = [
   'bar-h',
@@ -431,7 +434,7 @@ describe('I-1: every contract name has a consumer in the sheet', () => {
     }
   );
 
-  it.each(TILE_BAR_NAMES)('--canopy-%s is left to the runtime tile bar, unread here', (name) => {
+  it.each(TILE_BAR_NAMES)('--canopy-%s is left to canopy-screen-runtime, unread here', (name) => {
     expect(NAMES).toContain(name);
     expect(TOKENS.names[name].drives).toEqual([]);
     expect(css).not.toMatch(new RegExp(`var\\(\\s*--canopy-${name}\\s*[,)]`));
