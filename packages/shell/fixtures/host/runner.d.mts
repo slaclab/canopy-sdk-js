@@ -23,7 +23,9 @@ export type ProbeProperty =
   | 'font-family'
   | 'font-size'
   | 'height'
+  | 'max-width'
   | 'min-height'
+  | 'min-width'
   | 'padding-top'
   | 'width'
   | 'outline-color'
@@ -51,9 +53,15 @@ export interface LiteralTarget {
   hostOnly?: true;
 }
 
-/** The property is a `color-mix()` over contract variables, written out exactly. */
+/**
+ * The property is an expression over contract variables, written out exactly: a `color-mix()`
+ * for a colour, a `min()`, `max()` or `calc()` for a length. It is resolved inside the zone and
+ * compared as the property's kind, like the property itself.
+ */
 export interface MixTarget {
   mix: string;
+  /** The rule exists only in a hosted document; standalone the property is not checked. */
+  hostOnly?: true;
   /** Standalone, Carbon paints this token of its own (a wiring.json zone key without `--cds-`). */
   standalone?: { carbon: string };
 }

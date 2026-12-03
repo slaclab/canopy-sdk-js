@@ -15,8 +15,8 @@ export interface LocatorLike {
   locator(selector: string): LocatorLike;
   // Typed as loosely as it gets on purpose: Playwright's own `evaluate` is generic over the
   // element and the argument, and only parameters of type `never` let a real Locator be passed
-  // where this interface is asked for. The runner calls it, and so does the one setup that has
-  // to run in the page (`hold-tab-drag` and its release).
+  // where this interface is asked for. The runner calls it, and so do the setups that have to
+  // run in the page (`dock-second-tile`, `hold-tab-drag` and its release).
   evaluate(pageFunction: never, arg?: never): Promise<unknown>;
 }
 
