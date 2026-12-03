@@ -1,12 +1,13 @@
-import { act, renderHook } from '@testing-library/react';
+import { StrictMode, useRef } from 'react';
+import { act, render, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useChartFont } from './useChartFont.js';
 
 type Load = (font: string) => Promise<unknown>;
 
-// jsdom does not inherit font-family through getComputedStyle, so the wrapper
-// carries its own family; it has no FontFaceSet either, so a test that watches
-// the load stubs `fonts.load` on the wrapper's document.
+// The wrapper carries its own family, so each test reads a known one. jsdom has
+// no FontFaceSet, so a test that watches the load stubs `fonts.load` on the
+// wrapper's document.
 function wrapperIn(doc: Document, family: string): HTMLElement {
   const el = doc.createElement('div');
   el.style.fontFamily = family;
@@ -14,12 +15,19 @@ function wrapperIn(doc: Document, family: string): HTMLElement {
   return el;
 }
 
+// A second document with its own window, as a pop-out's is.
+function frameDocument(): Document {
+  const frame = document.createElement('iframe');
+  document.body.appendChild(frame);
+  return frame.contentDocument!;
+}
+
 function stubFonts(doc: Document, load: Load): void {
   Object.defineProperty(doc, 'fonts', { value: { load }, configurable: true });
 }
 
-// A stable ref object, as `useRef` gives a component: the hook reads again only
-// when it is handed a different ref.
+// Each test hands the hook a plain ref object, as `useRef` gives a component: the
+// hook reads again only when the element behind it, or the key, changes.
 async function flush(): Promise<void> {
   await act(async () => {
     await Promise.resolve();
@@ -64,7 +72,14 @@ describe('useChartFont', () => {
     const doc = document.implementation.createHTMLDocument('detached');
     expect(doc.defaultView).toBeNull();
     const el = wrapperIn(doc, 'IBM Plex Mono');
-    const opener = vi.spyOn(window, 'getComputedStyle');
+    // Like a browser, jsdom computes nothing for a windowless document, so the
+    // opener's answer is stubbed: this test pins which window the hook asks.
+    const compute = window.getComputedStyle.bind(window);
+    const opener = vi
+      .spyOn(window, 'getComputedStyle')
+      .mockImplementation((target) =>
+        target === el ? ({ fontFamily: 'IBM Plex Mono' } as CSSStyleDeclaration) : compute(target)
+      );
 
     const ref = { current: el };
     const { result } = renderHook(() => useChartFont(ref));
@@ -85,8 +100,8 @@ describe('useChartFont', () => {
     expect(load).not.toHaveBeenCalled();
   });
 
-  it('reports no family for a wrapper without one', async () => {
-    const el = wrapperIn(document, '');
+  it('reports no family for a wrapper whose document computes none', async () => {
+    const el = wrapperIn(document.implementation.createHTMLDocument('detached'), 'Inter');
     const ref = { current: el };
     const { result } = renderHook(() => useChartFont(ref));
     await flush();
@@ -96,7 +111,7 @@ describe('useChartFont', () => {
   it('is ready only once the family has loaded in the wrapper document', async () => {
     let resolve!: (faces: unknown[]) => void;
     const load = vi.fn<Load>(() => new Promise((r) => (resolve = r)));
-    const doc = document.implementation.createHTMLDocument('fonts');
+    const doc = frameDocument();
     stubFonts(doc, load);
     const el = wrapperIn(doc, 'IBM Plex Sans');
 
@@ -113,7 +128,7 @@ describe('useChartFont', () => {
 
   it('is ready when the load rejects, so the chart draws with the fallback face', async () => {
     const load = vi.fn<Load>(() => Promise.reject(new Error('network')));
-    const doc = document.implementation.createHTMLDocument('fonts');
+    const doc = frameDocument();
     stubFonts(doc, load);
     const el = wrapperIn(doc, 'Missing Face');
 
@@ -135,6 +150,86 @@ describe('useChartFont', () => {
     await flush();
 
     expect(result.current.fontFamily).toBe('IBM Plex Sans');
+    expect(read.mock.calls.filter(([target]) => target === el)).toHaveLength(1);
+  });
+
+  it('reads a wrapper that mounts after the first commit', async () => {
+    // A chart that renders nothing until its data arrives.
+    function Chart({ data }: { data: boolean }) {
+      const ref = useRef<HTMLDivElement>(null);
+      const { fontFamily, ready } = useChartFont(ref);
+      return data ? (
+        <div ref={ref} style={{ fontFamily: 'IBM Plex Sans' }} data-testid="chart">
+          {`${fontFamily ?? 'none'}:${ready}`}
+        </div>
+      ) : (
+        <p data-testid="chart">{`${fontFamily ?? 'none'}:${ready}`}</p>
+      );
+    }
+
+    const { getByTestId, rerender } = render(<Chart data={false} />);
+    await flush();
+    expect(getByTestId('chart').textContent).toBe('none:false');
+
+    rerender(<Chart data />);
+    await flush();
+    expect(getByTestId('chart').textContent).toBe('IBM Plex Sans:true');
+  });
+
+  it('reads again when the element behind the ref changes, and clears when it goes', async () => {
+    const first = wrapperIn(document, 'IBM Plex Sans');
+    const second = wrapperIn(document, 'IBM Plex Mono');
+    const ref: { current: HTMLElement | null } = { current: first };
+
+    const { result, rerender } = renderHook(() => useChartFont(ref));
+    await flush();
+    expect(result.current).toEqual({ fontFamily: 'IBM Plex Sans', ready: true });
+
+    ref.current = second;
+    rerender();
+    await flush();
+    expect(result.current).toEqual({ fontFamily: 'IBM Plex Mono', ready: true });
+
+    ref.current = null;
+    rerender();
+    await flush();
+    expect(result.current).toEqual({ fontFamily: undefined, ready: false });
+  });
+
+  it('reads again when the key changes, and only then', async () => {
+    const el = wrapperIn(document, 'IBM Plex Sans');
+    const read = vi.spyOn(window, 'getComputedStyle');
+    const ref = { current: el };
+    const reads = () => read.mock.calls.filter(([target]) => target === el).length;
+
+    const { result, rerender } = renderHook(({ theme }) => useChartFont(ref, theme), {
+      initialProps: { theme: 'retro-dark' },
+    });
+    await flush();
+    expect(result.current.fontFamily).toBe('IBM Plex Sans');
+
+    // The host switched themes: the wrapper now computes another family.
+    el.style.fontFamily = 'Probe Sans';
+    rerender({ theme: 'retro-dark' });
+    await flush();
+    expect(result.current.fontFamily).toBe('IBM Plex Sans');
+    expect(reads()).toBe(1);
+
+    rerender({ theme: 'probe-a-dark' });
+    await flush();
+    expect(result.current).toEqual({ fontFamily: 'Probe Sans', ready: true });
+    expect(reads()).toBe(2);
+  });
+
+  it('reads once under StrictMode', async () => {
+    const el = wrapperIn(document, 'IBM Plex Sans');
+    const read = vi.spyOn(window, 'getComputedStyle');
+    const ref = { current: el };
+
+    const { result } = renderHook(() => useChartFont(ref), { wrapper: StrictMode });
+    await flush();
+
+    expect(result.current).toEqual({ fontFamily: 'IBM Plex Sans', ready: true });
     expect(read.mock.calls.filter(([target]) => target === el)).toHaveLength(1);
   });
 });

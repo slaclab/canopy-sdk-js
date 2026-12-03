@@ -13,20 +13,20 @@
     "typecheck": "pnpm run build && pnpm -r run typecheck",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "format": "prettier --write \"packages/*/src/**/*.{ts,tsx,css}\" \"packages/*/*.{md,css}\"",
-    "format:check": "prettier --check \"packages/*/src/**/*.{ts,tsx,css}\" \"packages/*/*.{md,css}\"",
+    "format": "prettier --write \"packages/*/src/**/*.{ts,tsx,css}\" \"packages/*/*.{md,css}\" \"packages/shell/scripts/**/*.{ts,mjs,mts}\" \"packages/shell/fixtures/**/*.{mjs,mts,css,json}\"",
+    "format:check": "prettier --check \"packages/*/src/**/*.{ts,tsx,css}\" \"packages/*/*.{md,css}\" \"packages/shell/scripts/**/*.{ts,mjs,mts}\" \"packages/shell/fixtures/**/*.{mjs,mts,css,json}\"",
     "prepare": "husky"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.3.0",
+    "eslint": "^10.15.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "globals": "^17.6.0",
+    "globals": "^17.14.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.0.4",
-    "prettier": "^3.8.3",
+    "lint-staged": "^17.6.1",
+    "prettier": "^3.10.1",
     "typescript": "~6.0.2",
-    "typescript-eslint": "^8.59.2"
+    "typescript-eslint": "^8.73.0"
   },
   "lint-staged": {
     "*.{ts,tsx}": [

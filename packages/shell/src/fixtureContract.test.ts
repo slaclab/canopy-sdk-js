@@ -16,8 +16,9 @@ import * as setups from '../fixtures/host/setups.mjs';
 import type { PageLike } from '../fixtures/host/setups.mjs';
 import { HOST_THEME_ID, modeFromThemeId } from './useHostTheme.js';
 
-// The package has no @types/node, so the Node built-ins this test needs are reached through
-// process.getBuiltinModule with just the shape used here.
+// The library's tsconfig loads no Node types (only tsconfig.scripts.json does), so the Node
+// built-ins this test needs are reached through process.getBuiltinModule with just the shape
+// used here.
 interface NodeBuiltins {
   fs: { readFileSync(path: string, encoding: 'utf8'): string };
   path: { join(...parts: string[]): string; dirname(path: string): string };
@@ -1010,8 +1011,9 @@ describe('runner.mjs', () => {
     });
 
     it('passes a literal that the element shows and fails one it does not', async () => {
+      // The border needs a style: as in a browser, a border without one computes to 0.
       const page = mount(
-        '.probed { border-left-width: 2px; }',
+        '.probed { border-left: 2px solid; }',
         '<div class="cds--white"><b class="probed"></b></div>'
       );
       const pass = await runner.checkRow(page, row({ 'border-left-width': { literal: '2px' } }));
@@ -1044,7 +1046,7 @@ describe('runner.mjs', () => {
 
     it('fails a row when the document is not hosted as the caller expects', async () => {
       const page = mount(
-        '.probed { border-left-width: 2px; }',
+        '.probed { border-left: 2px solid; }',
         '<div class="cds--white"><b class="probed"></b></div>'
       );
       const probe = row({ 'border-left-width': { literal: '2px' } });
@@ -1154,7 +1156,7 @@ describe('runner.mjs', () => {
     it('runs the postconditions of the row setups last', async () => {
       // A stand-in postcondition, so the runner is pinned apart from any one setup's hold.
       const page = mount(
-        '.probed { border-left-width: 2px; }',
+        '.probed { border-left: 2px solid; }',
         '<div class="cds--white"><b class="probed" data-held="true"></b></div>'
       );
       const posts = setups.postconditions as Record<string, (page: PageLike) => Promise<void>>;
@@ -1181,7 +1183,7 @@ describe('runner.mjs', () => {
 
     it('fails a drop-highlight row that is read while no drag is held', async () => {
       const page = mount(
-        '.probed { border-left-width: 2px; }',
+        '.probed { border-left: 2px solid; }',
         '<div class="cds--white"><div class="tab-strip"></div><b class="probed"></b></div>'
       );
       const probe = row({ 'border-left-width': { literal: '2px' } }, { setup: ['hold-tab-drag'] });
