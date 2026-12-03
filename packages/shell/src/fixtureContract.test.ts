@@ -311,13 +311,26 @@ describe('hostProbes.json', () => {
     expect(setups.HOLD_PV).toBe('SR:HOLD');
   });
 
-  it('probes the bar and the × of the one tile with no setup, so on the deployed stack too', () => {
-    for (const selector of ['.canopy-tile-bar', '.canopy-tile-bar__close']) {
-      const rows = rowsWhere('viewer', selector);
-      expect(
-        rows.map((row) => [row.setup, row.stack]),
-        selector
-      ).toEqual([[[], undefined]]);
+  it('probes the tile bars on two tiles, off the deployed stack', () => {
+    // The viewer shows a tile bar from two tiles on (one tile shows the tab strip as its bar),
+    // so every bar row docks a second tile first. One tile is the state every other viewer row
+    // expects: no row on the default page may reach two tiles and stay on the stack, whose rows
+    // share one browser context.
+    const rows = PROBES.rows.filter((row) => row.setup.includes('dock-second-tile'));
+    expect(rows.map((row) => [row.selector + (row.pseudo ?? ''), row.setup])).toEqual([
+      ['.canopy-tile-bar', ['dock-second-tile']],
+      ['.canopy-tile-bar__close', ['dock-second-tile']],
+      ['.canopy-tile-bar__title', ['dock-second-tile']],
+      ['.canopy-tile-bar--focused', ['dock-second-tile']],
+      [
+        '.canopy-dock-drop-preview__rect--split .canopy-dock-drop-preview__placeholder',
+        ['dock-second-tile', 'hold-tab-drag'],
+      ],
+    ]);
+    for (const row of rows) {
+      expect(row.app, label(row)).toBe('viewer');
+      expect(row.stack, label(row)).toBe(false);
+      expect(row.page, label(row)).toBeUndefined();
     }
     expect(rowsWhere('viewer', '.canopy-tile-bar')[0].expect).toEqual({
       height: { contract: 'bar-h' },
@@ -328,28 +341,20 @@ describe('hostProbes.json', () => {
     expect(rowsWhere('viewer', '.canopy-tile-bar__close')[0].expect).toEqual({
       color: { contract: 'text-secondary' },
     });
-  });
-
-  it('docks a second tile for the title and the focused hairline, off the deployed stack', () => {
-    const rows = PROBES.rows.filter((row) => row.setup.includes('dock-second-tile'));
-    expect(rows.map((row) => [row.app, row.selector, row.setup, row.stack])).toEqual([
-      ['viewer', '[data-testid=tile-bar-title]', ['dock-second-tile'], false],
-      ['viewer', '.canopy-tile-bar--focused', ['dock-second-tile'], false],
-      ['viewer', '.dv-drop-target-anchor', ['dock-second-tile', 'hold-tab-drag'], false],
-    ]);
-    expect(rows[0].expect).toEqual({ 'font-family': { contract: 'font-ui' } });
-    // The focused tile's bottom hairline carries the accent (one bar per tile, no top border).
-    expect(rows[1].expect).toEqual({ 'border-bottom-color': { contract: 'accent' } });
-    // One tile is the state every other viewer row expects: no row on the default page may
-    // reach two tiles and stay on the stack, whose rows share one browser context.
-    for (const row of rows) expect(row.page, label(row)).toBeUndefined();
+    expect(rowsWhere('viewer', '.canopy-tile-bar__title')[0].expect).toEqual({
+      'font-family': { contract: 'font-ui' },
+    });
+    // The focused tile's bottom hairline carries the accent.
+    expect(rowsWhere('viewer', '.canopy-tile-bar--focused')[0].expect).toEqual({
+      'border-bottom-color': { contract: 'accent' },
+    });
   });
 
   it('holds a tab drag over the second tile for the drop highlight, and releases it', () => {
     const rows = PROBES.rows.filter((row) => row.setup.includes('hold-tab-drag'));
     expect(rows.map((row) => [row.selector, row.setup, row.stack, row.expect])).toEqual([
       [
-        '.dv-drop-target-anchor',
+        '.canopy-dock-drop-preview__rect--split .canopy-dock-drop-preview__placeholder',
         ['dock-second-tile', 'hold-tab-drag'],
         false,
         {
@@ -1184,7 +1189,7 @@ describe('runner.mjs', () => {
     it('fails a drop-highlight row that is read while no drag is held', async () => {
       const page = mount(
         '.probed { border-left: 2px solid; }',
-        '<div class="cds--white"><div class="tab-strip"></div><b class="probed"></b></div>'
+        '<div class="cds--white"><div data-testid="workspace-dock"></div><b class="probed"></b></div>'
       );
       const probe = row({ 'border-left-width': { literal: '2px' } }, { setup: ['hold-tab-drag'] });
       const loose = await runner.checkRow(page, probe, { throwOnFailure: false });
@@ -1195,9 +1200,9 @@ describe('runner.mjs', () => {
       const page = mount(
         '',
         '<div class="cds--white">' +
-          '<div data-testid="workspace-dock" data-docked=\'["a","b"]\'></div>' +
-          '<div class="tab-strip"><div role="tab" data-docked="true" data-tab-key="a"></div></div>' +
-          '<div data-testid="tile-bar" data-panel-key="a"></div></div>'
+          '<div data-testid="workspace-dock">' +
+          '<div data-testid="tile-bar" data-panel-key="a">' +
+          '<div class="canopy-tile-bar__tab" data-tab-key="a"></div></div></div></div>'
       );
       const waited: string[] = [];
       const withWait: PageLike = {
@@ -1216,8 +1221,8 @@ describe('runner.mjs', () => {
       };
       await expect(
         runner.runSetups(withWait, { selector: '.probed', setup: ['hold-tab-drag'] })
-      ).rejects.toThrow('hold-tab-drag: no second tile to hold the drag over');
-      expect(waited).toEqual([`[data-testid=workspace-dock][data-docked*='","']`]);
+      ).rejects.toThrow('hold-tab-drag: 1 tile bar(s), not two');
+      expect(waited).toEqual(['[data-testid=tile-bar]']);
     });
   });
 });

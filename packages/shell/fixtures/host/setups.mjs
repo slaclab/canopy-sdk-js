@@ -8,9 +8,9 @@
 // which both have too. The exports are string-named after the values of a row's `setup` array.
 //
 // Test fixture, not runtime API. The setups drive the DOM of canopy-screen-runtime (the viewer's
-// tab strip and dock) and react-trace (the `.wb-sidebar` workbench, the actions bar), open their
-// pages (`/embed/drafts/write-probe`) and rely on their mocks (`SR:HOLD`, a PV Trace's hare mock
-// never answers). Those selectors, pages and PVs are a contract with those repos: a change to
+// tab strip, tile bars and dock) and react-trace (the `.wb-sidebar` workbench, the actions bar),
+// open their pages (`/embed/drafts/write-probe`) and rely on their mocks (`SR:HOLD`, a PV Trace's
+// hare mock never answers). Those selectors, pages and PVs are a contract with those repos: a change to
 // that DOM needs the matching change here.
 
 /**
@@ -51,11 +51,14 @@ export const WRITE_PROBE_PAGE = '/embed/drafts/write-probe?embedded=true&theme={
 /** A PV the Trace hare mock never answers, so its metadata check stays pending. */
 export const HOLD_PV = 'SR:HOLD';
 
-const TAB_STRIP = '.tab-strip';
-const DOCKED_TAB = `${TAB_STRIP} [role=tab][data-docked=true]`;
-const UNDOCKED_TAB = `${TAB_STRIP} [role=tab][data-docked=false]`;
-/** The dock root while it lists two or more docked keys (`data-docked` is a JSON array). */
-const TWO_TILES = `[data-testid=workspace-dock][data-docked*='","']`;
+/**
+ * The dock root, the tile bar each tile shows from two tiles on, a tab in a tile bar, and a tab
+ * of the strip the one tile shows instead (as its bar).
+ */
+const DOCK = '[data-testid=workspace-dock]';
+const TILE_BAR = '[data-testid=tile-bar]';
+const TILE_TAB = '.canopy-tile-bar__tab';
+const STRIP_TAB = '.tab-strip [role=tab]';
 
 /** The workbench sidebar of a tool (react-trace `src/workbench/`) and its one pane. */
 const SIDEBAR = '.wb-sidebar';
@@ -70,10 +73,15 @@ const PLOT_SECTION = (/** @type {string} */ id) => `${PANEL} .wb-plot-section[da
 const ACTIONS_BAR = '[data-testid=actions-bar]';
 const ACTION = `${ACTIONS_BAR} .cds--btn--icon-only`;
 
-/** The tile edge `hold-tab-drag` holds the drag at. */
+/** The tile edges the drags aim at: `dock-second-tile` drops there, `hold-tab-drag` holds there. */
+const SPLIT_EDGE = 'right';
 const HOLD_EDGE = 'bottom';
+/** Px inside a tile's content a drag aims at: its edge zone, clear of the dock's outer band. */
+const EDGE_INSET = 64;
 /** How long `hold-tab-drag` repeats dragover before it gives up on the drop highlight. */
 const HOLD_HIGHLIGHT_BUDGET_MS = 1000;
+/** How long each step of `dock-second-tile` waits for the viewer (a tab, a preview, a tile). */
+const DOCK_BUDGET_MS = 2000;
 
 /**
  * @param {PageLike} page
@@ -302,55 +310,186 @@ async function openInsightOverflow(page) {
 }
 
 /**
- * Leaves two tiles side by side, using clicks only: the Trace leaf of the tree opens a second tab
- * in the one tile, which sends the screen's tab out of the layout, and the strip's "Open in a new
- * tile" docks that tab again. The screen's tile is the focused one afterwards.
+ * Moves the screen's tab out of the one tile to a tile of its own, the way a user does: drags it
+ * from the tab strip to the right edge of the tile's content and drops it there. Runs in the
+ * page, on the dock root, once the tree's clicks have opened two more tabs.
  *
- * It changes the stored dock arrangement, so a row using it cannot share a browser context with
- * rows that expect one tile.
+ * @param {Element} root
+ * @param {{ key: string, count: number, edge: string, inset: number, budgetMs: number }} arg
+ * @returns {Promise<string | null>} Why the tile was not split, or null when it was.
+ */
+async function splitTileInPage(root, { key, count, edge, inset, budgetMs }) {
+  const doc = root.ownerDocument;
+  const view = /** @type {any} */ (doc.defaultView);
+  const sleep = (/** @type {number} */ ms) => new Promise((r) => view.setTimeout(r, ms));
+  const until = async (/** @type {() => boolean} */ done, /** @type {number} */ ms) => {
+    const deadline = view.performance.now() + ms;
+    while (!done()) {
+      if (view.performance.now() > deadline) return false;
+      await sleep(16);
+    }
+    return true;
+  };
+
+  // The strip shows the screen's tab and the tabs the tree opened, one of those showing.
+  /** @type {Element[]} */
+  let tabs = [];
+  const shownKey = () =>
+    tabs.find((tab) => tab.getAttribute('aria-selected') === 'true')?.getAttribute('data-tab-key');
+  const opened = await until(() => {
+    tabs = [...doc.querySelectorAll('.tab-strip [role=tab][data-tab-key]')];
+    return tabs.length >= count && shownKey() !== undefined && shownKey() !== key;
+  }, budgetMs);
+  if (!opened) return `the strip shows ${tabs.length} tab(s), not ${count}`;
+  const source = tabs.find((tab) => tab.getAttribute('data-tab-key') === key);
+  if (!source) return `the strip has no tab ${key}`;
+
+  // The tile's content: the overlay item of the showing tab.
+  const item = `.canopy-dock-overlay__item[data-tab-key="${view.CSS.escape(shownKey() ?? '')}"]`;
+  /** @type {DOMRect | null} */
+  let rect = null;
+  const placed = await until(() => {
+    const r = doc.querySelector(item)?.getBoundingClientRect();
+    rect = r && r.width > 0 && r.height > 0 ? r : null;
+    return rect !== null;
+  }, budgetMs);
+  if (!placed || rect === null) return 'the tile content is not placed';
+  const box = /** @type {DOMRect} */ (rect);
+  const midX = box.x + box.width / 2;
+  const midY = box.y + box.height / 2;
+  const point = /** @type {Record<string, { x: number, y: number }>} */ ({
+    left: { x: box.x + inset, y: midY },
+    right: { x: box.x + box.width - inset, y: midY },
+    top: { x: midX, y: box.y + inset },
+    bottom: { x: midX, y: box.y + box.height - inset },
+  })[edge];
+
+  const dataTransfer = new view.DataTransfer();
+  const at = (/** @type {{ x: number, y: number }} */ p) => ({
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    dataTransfer,
+    clientX: p.x,
+    clientY: p.y,
+  });
+  const end = () =>
+    (source.isConnected ? source : doc).dispatchEvent(new view.DragEvent('dragend', at(point)));
+  const s = source.getBoundingClientRect();
+  source.dispatchEvent(
+    new view.DragEvent('dragstart', at({ x: s.x + s.width / 2, y: s.y + s.height / 2 }))
+  );
+  // The drag shield is a render away; hit-test only once it is up.
+  const shield = () =>
+    doc.querySelector('.canopy-dock-overlay')?.getAttribute('data-dragging') === 'true';
+  if (!(await until(shield, 1000))) return 'the drag shield never rose';
+  const target = doc.elementFromPoint(point.x, point.y);
+  if (!target) {
+    end();
+    return `nothing at (${point.x}, ${point.y})`;
+  }
+
+  const split = () => {
+    for (const el of doc.querySelectorAll('.canopy-dock-drop-preview__rect--split')) {
+      const r = el.getBoundingClientRect();
+      if (view.getComputedStyle(el).visibility !== 'hidden' && r.width > 0 && r.height > 0) {
+        return true;
+      }
+    }
+    return false;
+  };
+  target.dispatchEvent(new view.DragEvent('dragenter', at(point)));
+  const deadline = view.performance.now() + budgetMs;
+  for (;;) {
+    target.dispatchEvent(new view.DragEvent('dragover', at(point)));
+    await sleep(50);
+    if (split()) break;
+    if (view.performance.now() > deadline) {
+      target.dispatchEvent(new view.DragEvent('dragleave', at(point)));
+      end();
+      return `no ${edge} split preview was painted`;
+    }
+  }
+  target.dispatchEvent(new view.DragEvent('drop', at(point)));
+  await sleep(80);
+  end();
+
+  const twoBars = () => doc.querySelectorAll('[data-testid=tile-bar]').length >= 2;
+  return (await until(twoBars, budgetMs)) ? null : 'the drop left fewer than two tiles';
+}
+
+/**
+ * Leaves two tiles side by side through a user's gestures, the arrangement every bar row reads:
+ * on the left an unfocused tile with two Trace tabs, its first one hidden; on the right the
+ * screen's tile, focused. Two Shift-clicks on the Trace leaf of the tree (Shift is the tree's
+ * new-tab gesture) open Trace twice in the one tile, a drag of the screen's tab to the right edge
+ * of the tile's content splits it out to a tile of its own, and a click on that tab in its tile
+ * bar focuses its tile. The viewer shows a tile bar on each tile from two tiles on; the one tile
+ * before shows the tab strip instead.
+ *
+ * So the first tile bar, its first tab and its first × are an unfocused bar's on a hidden tab,
+ * and `.canopy-tile-bar--focused` is the screen's. The drag is synthetic, as `hold-tab-drag`'s
+ * is. It changes the stored dock arrangement, so a row using it cannot share a browser context
+ * with rows that expect one tile.
  *
  * @param {PageLike} page
  * @returns {Promise<void>}
  */
 async function dockSecondTile(page) {
-  await page.locator('.screen-tree [data-tool=trace]').first().click();
-  const undocked = page.locator(UNDOCKED_TAB).first();
-  await undocked.waitFor();
-  await undocked.click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Open in a new tile' }).click();
-  await page.locator(TWO_TILES).first().waitFor();
-  await page.locator('[data-testid=tile-bar-title]').first().waitFor();
+  const key = /** @type {string | null} */ (
+    await page
+      .locator(`${STRIP_TAB}[aria-selected=true]`)
+      .first()
+      .evaluate((/** @type {Element} */ tab) => tab.getAttribute('data-tab-key'))
+  );
+  if (key === null) throw new Error('dock-second-tile: the showing tab has no key');
+  const trace = page.locator('.screen-tree [data-tool=trace]').first();
+  await trace.click({ modifiers: ['Shift'] });
+  await page.locator(`${STRIP_TAB}[aria-selected=false]`).first().waitFor();
+  await trace.click({ modifiers: ['Shift'] });
+  const failure = await page.locator(DOCK).first().evaluate(splitTileInPage, {
+    key,
+    count: 3,
+    edge: SPLIT_EDGE,
+    inset: EDGE_INSET,
+    budgetMs: DOCK_BUDGET_MS,
+  });
+  if (failure !== null) throw new Error(`dock-second-tile: ${failure}`);
+  const tab = `${TILE_TAB}[data-tab-key="${key.replace(/["\\]/g, '\\$&')}"]`;
+  await page.locator(tab).first().click();
+  await page.locator(`.canopy-tile-bar--focused ${tab}`).first().waitFor();
 }
 
 /**
- * Starts the drag and holds it; runs in the page, on the strip tab that is dragged.
+ * Starts the drag and holds it; runs in the page, on the dock root. The first tile bar's first
+ * tab is dragged over the other tile.
  *
- * @param {Element} source
- * @param {{ edge: string, budgetMs: number }} arg
+ * @param {Element} root
+ * @param {{ edge: string, inset: number, budgetMs: number }} arg
  * @returns {Promise<string | null>} Why the drag is not held, or null when it is.
  */
-async function holdTabDragInPage(source, { edge, budgetMs }) {
-  const doc = source.ownerDocument;
+async function holdTabDragInPage(root, { edge, inset, budgetMs }) {
+  const doc = root.ownerDocument;
   const view = /** @type {any} */ (doc.defaultView);
-  const key = source.getAttribute('data-tab-key');
-  // The tile to hold over: the first one that shows another panel.
-  let content = null;
-  for (const bar of doc.querySelectorAll('[data-testid="tile-bar"]')) {
-    if (bar.getAttribute('data-panel-key') === key) continue;
-    content = bar.closest('.dv-groupview')?.querySelector('.dv-content-container') ?? null;
-    if (content) break;
-  }
-  if (!content) return 'no second tile to hold the drag over';
-  const rect = content.getBoundingClientRect();
-  const inset = 5;
+  const bars = [...doc.querySelectorAll('[data-testid=tile-bar]')];
+  if (bars.length < 2) return `${bars.length} tile bar(s), not two`;
+  const source = bars[0].querySelector('.canopy-tile-bar__tab');
+  if (!source) return 'the first tile bar has no tab';
+  // The tile to hold over: the content of the tab the second bar shows.
+  const shown = bars[1].getAttribute('data-panel-key') ?? '';
+  const item = doc.querySelector(
+    `.canopy-dock-overlay__item[data-tab-key="${view.CSS.escape(shown)}"]`
+  );
+  const rect = item?.getBoundingClientRect();
+  if (!rect || rect.width <= 0 || rect.height <= 0) return `the content of ${shown} is not placed`;
   const midX = rect.x + rect.width / 2;
   const midY = rect.y + rect.height / 2;
-  const point = {
+  const point = /** @type {Record<string, { x: number, y: number }>} */ ({
     left: { x: rect.x + inset, y: midY },
     right: { x: rect.x + rect.width - inset, y: midY },
     top: { x: midX, y: rect.y + inset },
     bottom: { x: midX, y: rect.y + rect.height - inset },
-  }[edge];
+  })[edge];
 
   const dataTransfer = new view.DataTransfer();
   const at = (/** @type {{ x: number, y: number }} */ p) => ({
@@ -374,10 +513,10 @@ async function holdTabDragInPage(source, { edge, budgetMs }) {
   }
   const target = doc.elementFromPoint(point.x, point.y);
   if (!target) return `nothing at (${point.x}, ${point.y})`;
-  view.__canopyDockDrag = { source, target, dataTransfer, point, edge };
+  view.__canopyDockDrag = { source, target, dataTransfer, point };
 
   const painted = () => {
-    for (const el of doc.querySelectorAll(`.dv-drop-target-anchor.dv-drop-target-${edge}`)) {
+    for (const el of doc.querySelectorAll('.canopy-dock-drop-preview__rect--split')) {
       const r = el.getBoundingClientRect();
       if (view.getComputedStyle(el).visibility !== 'hidden' && r.width > 0 && r.height > 0) {
         return true;
@@ -391,25 +530,25 @@ async function holdTabDragInPage(source, { edge, budgetMs }) {
     target.dispatchEvent(new view.DragEvent('dragover', at(point)));
     await sleep(50);
     if (painted()) return null;
-    if (view.performance.now() > deadline) return `no ${edge} drop highlight was painted`;
+    if (view.performance.now() > deadline) return `no ${edge} split preview was painted`;
   }
 }
 
 /**
- * Ends the held drag without dropping; runs in the page, on the tab strip.
+ * Ends the held drag without dropping; runs in the page, on the dock root.
  *
- * @param {Element} strip
+ * @param {Element} root
  * @returns {Promise<string | null>} What was wrong with the held drag, or null.
  */
-async function releaseTabDragInPage(strip) {
-  const doc = strip.ownerDocument;
+async function releaseTabDragInPage(root) {
+  const doc = root.ownerDocument;
   const view = /** @type {any} */ (doc.defaultView);
   const held = view.__canopyDockDrag;
   if (!held) return 'no drag is held';
   delete view.__canopyDockDrag;
 
   let painted = false;
-  for (const el of doc.querySelectorAll(`.dv-drop-target-anchor.dv-drop-target-${held.edge}`)) {
+  for (const el of doc.querySelectorAll('.canopy-dock-drop-preview__rect--split')) {
     const r = el.getBoundingClientRect();
     if (view.getComputedStyle(el).visibility !== 'hidden' && r.width > 0 && r.height > 0) {
       painted = true;
@@ -438,24 +577,25 @@ async function releaseTabDragInPage(strip) {
 }
 
 /**
- * Drags the first docked strip tab over an edge of the other tile and holds it there, so the
- * drop highlight stays painted. Starts from the two tiles of `dock-second-tile`.
+ * Drags the first tab of the first tile bar over the bottom edge of the other tile and holds it
+ * there, so the split preview stays painted. Starts from the two tiles of `dock-second-tile`.
  *
  * Playwright's mouse never raises HTML5 drag-and-drop, so the gesture is synthetic and runs in
  * the page, the same sequence as the viewer's e2e helper (`holdDrag` of dockHelpers.ts):
  * `dragstart` on the tab with one shared DataTransfer, then, once the overlay's drag shield is
- * up, `dragenter` and a `dragover` every 50 ms on whatever `elementFromPoint` returns 5 px inside
- * the tile's edge, until the highlight is painted. `postconditions['hold-tab-drag']` releases it.
+ * up, `dragenter` and a `dragover` every 50 ms on whatever `elementFromPoint` returns inside the
+ * tile's edge zone, until the preview is painted. `postconditions['hold-tab-drag']` releases it.
  *
  * @param {PageLike} page
  * @returns {Promise<void>}
  */
 async function holdTabDrag(page) {
-  await page.locator(TWO_TILES).first().waitFor();
-  const failure = await page
-    .locator(DOCKED_TAB)
-    .first()
-    .evaluate(holdTabDragInPage, { edge: HOLD_EDGE, budgetMs: HOLD_HIGHLIGHT_BUDGET_MS });
+  await page.locator(TILE_BAR).first().waitFor();
+  const failure = await page.locator(DOCK).first().evaluate(holdTabDragInPage, {
+    edge: HOLD_EDGE,
+    inset: EDGE_INSET,
+    budgetMs: HOLD_HIGHLIGHT_BUDGET_MS,
+  });
   if (failure !== null) throw new Error(`hold-tab-drag: ${failure}`);
 }
 
@@ -469,7 +609,7 @@ export const postconditions = {
   // The held drag is released without a drop (dragleave, then dragend on the tab), so the two
   // tiles stay as they were. A highlight that was gone by now means the row read nothing.
   'hold-tab-drag': async (page) => {
-    const failure = await page.locator(TAB_STRIP).first().evaluate(releaseTabDragInPage);
+    const failure = await page.locator(DOCK).first().evaluate(releaseTabDragInPage);
     if (failure !== null) throw new Error(`hold-tab-drag: ${failure}`);
   },
 };

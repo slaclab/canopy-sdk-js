@@ -619,7 +619,8 @@
     {
       "app": "viewer",
       "selector": ".canopy-tile-bar",
-      "setup": [],
+      "setup": ["dock-second-tile"],
+      "stack": false,
       "expect": {
         "height": { "contract": "bar-h" },
         "background-color": { "contract": "bg-panel" },
@@ -630,14 +631,15 @@
     {
       "app": "viewer",
       "selector": ".canopy-tile-bar__close",
-      "setup": [],
+      "setup": ["dock-second-tile"],
+      "stack": false,
       "expect": {
         "color": { "contract": "text-secondary" }
       }
     },
     {
       "app": "viewer",
-      "selector": "[data-testid=tile-bar-title]",
+      "selector": ".canopy-tile-bar__title",
       "setup": ["dock-second-tile"],
       "stack": false,
       "expect": {
@@ -655,7 +657,7 @@
     },
     {
       "app": "viewer",
-      "selector": ".dv-drop-target-anchor",
+      "selector": ".canopy-dock-drop-preview__rect--split .canopy-dock-drop-preview__placeholder",
       "setup": ["dock-second-tile", "hold-tab-drag"],
       "stack": false,
       "expect": {
