@@ -95,7 +95,14 @@ describe('the generated blocks of host-contract.css', () => {
 
   it('are the standalone rule, its per-zone rules and one gated rule for each of the four zones', () => {
     expect(TOKENS.zones).toEqual(['white', 'g10', 'g90', 'g100']);
-    expect(PER_ZONE).toEqual(['shadow-dropdown']);
+    expect(PER_ZONE).toEqual([
+      'shadow-dropdown',
+      'series-1',
+      'series-2',
+      'series-3',
+      'series-4',
+      'series-6',
+    ]);
     expect([...RULES.keys()]).toEqual([
       STANDALONE,
       ...TOKENS.zones.map((zone) => `.cds--${zone}`),
@@ -112,8 +119,8 @@ describe('the generated blocks of host-contract.css', () => {
 });
 
 describe('I-5: what each block declares', () => {
-  it('has 35 contract names and a wiring that maps tokens onto them', () => {
-    expect(NAMES).toHaveLength(35);
+  it('has 41 contract names and a wiring that maps tokens onto them', () => {
+    expect(NAMES).toHaveLength(41);
     expect(MAPPED.length).toBeGreaterThan(0);
   });
 

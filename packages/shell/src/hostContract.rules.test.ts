@@ -50,6 +50,16 @@ const TILE_BAR_NAMES = [
   'z-dropdown',
 ];
 
+/**
+ * The series names: the colours a chart gives its curves, in order. This sheet styles no chart, so
+ * I-1's consumer rule does not apply to them. canopy-screen-runtime's viewer reads all six on its
+ * Trace tab and sends them to Trace as the host theme's series colours.
+ */
+const SERIES_NAMES = ['series-1', 'series-2', 'series-3', 'series-4', 'series-5', 'series-6'];
+
+/** The names a CANOPY app reads, not this sheet. */
+const APP_NAMES = [...TILE_BAR_NAMES, ...SERIES_NAMES];
+
 /** Everything outside the two markers, comments included. */
 function handWritten(sheet: string): string {
   const start = sheet.indexOf(START);
@@ -279,8 +289,8 @@ describe('the recipes read existing contract names only', () => {
     }
   });
 
-  it('keeps the contract at 35 names', () => {
-    expect(NAMES).toHaveLength(35);
+  it('keeps the contract at 41 names', () => {
+    expect(NAMES).toHaveLength(41);
   });
 });
 
@@ -423,18 +433,18 @@ describe('the component rules under the host gate', () => {
 describe('I-1: every contract name has a consumer in the sheet', () => {
   const css = SHEET.replace(/\/\*[\s\S]*?\*\//g, '');
 
-  it('has 35 names', () => {
-    expect(NAMES).toHaveLength(35);
+  it('has 41 names', () => {
+    expect(NAMES).toHaveLength(41);
   });
 
-  it.each(NAMES.filter((name) => !TILE_BAR_NAMES.includes(name)))(
+  it.each(NAMES.filter((name) => !APP_NAMES.includes(name)))(
     '--canopy-%s is read by a declaration',
     (name) => {
       expect(css).toMatch(new RegExp(`var\\(\\s*--canopy-${name}\\s*[,)]`));
     }
   );
 
-  it.each(TILE_BAR_NAMES)('--canopy-%s is left to canopy-screen-runtime, unread here', (name) => {
+  it.each(APP_NAMES)('--canopy-%s is left to canopy-screen-runtime, unread here', (name) => {
     expect(NAMES).toContain(name);
     expect(TOKENS.names[name].drives).toEqual([]);
     expect(css).not.toMatch(new RegExp(`var\\(\\s*--canopy-${name}\\s*[,)]`));

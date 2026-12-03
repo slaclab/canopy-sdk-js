@@ -318,9 +318,15 @@ describe('buildTokens', () => {
     'weight-medium',
     'shadow-dropdown',
     'z-dropdown',
+    'series-1',
+    'series-2',
+    'series-3',
+    'series-4',
+    'series-5',
+    'series-6',
   ];
 
-  it('lists the 35 contract names in their published order', () => {
+  it('lists the 41 contract names in their published order', () => {
     const tokens = buildTokens(parseStylesheet(stylesheet()));
 
     expect(Object.keys(tokens.names)).toEqual(NAMES);
@@ -518,13 +524,41 @@ describe('renderBlocks', () => {
       ['g90', dark],
       ['g100', dark],
     ]) {
-      expect(blocks).toContain(`\n.cds--${zone} {\n  --canopy-shadow-dropdown: ${literal};\n}`);
+      expect(blocks).toContain(`\n.cds--${zone} {\n  --canopy-shadow-dropdown: ${literal};\n`);
       const start = blocks.indexOf(`\nhtml[data-canopy-host] .cds--${zone} {\n`);
       const rule = blocks.slice(start, blocks.indexOf('\n}', start));
       expect(rule).toContain(
         `  --canopy-shadow-dropdown: var(--canopy-host-shadow-dropdown, ${literal});\n`
       );
       expect(rule).toContain('  --canopy-weight-medium: var(--canopy-host-weight-medium, 500);\n');
+    }
+  });
+
+  it("gives the six series colours Carbon's categorical palette, light or dark per zone", () => {
+    const light = ['#6929c4', '#1192e8', '#005d5d', '#9f1853', '#fa4d56', '#570408'];
+    const dark = ['#8a3ffc', '#33b1ff', '#007d79', '#ff7eb6', '#fa4d56', '#fff1f1'];
+    const shared = blocks.slice(0, blocks.indexOf('\n}'));
+    // Slot 5 is the same red in both palettes, so it sits in the shared rule.
+    expect(shared).toMatch(/\n {2}--canopy-series-5: #fa4d56;$/);
+    for (const [zone, colours] of [
+      ['white', light],
+      ['g10', light],
+      ['g90', dark],
+      ['g100', dark],
+    ] as const) {
+      const own = blocks.slice(
+        blocks.indexOf(`\n\n.cds--${zone} {\n`),
+        blocks.indexOf('\n}', blocks.indexOf(`\n\n.cds--${zone} {\n`))
+      );
+      const start = blocks.indexOf(`\nhtml[data-canopy-host] .cds--${zone} {\n`);
+      const rule = blocks.slice(start, blocks.indexOf('\n}', start));
+      colours.forEach((colour, i) => {
+        const n = i + 1;
+        if (n !== 5) expect(own).toContain(`\n  --canopy-series-${n}: ${colour};`);
+        expect(rule).toContain(
+          `  --canopy-series-${n}: var(--canopy-host-series-${n}, ${colour});\n`
+        );
+      });
     }
   });
 });

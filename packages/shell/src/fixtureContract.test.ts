@@ -423,7 +423,7 @@ describe('hostProbes.json', () => {
   });
 
   it('adds no token for the dock rows beyond the eight tile-bar names', () => {
-    expect(NAMES.length).toBe(35);
+    expect(NAMES.filter((name) => !name.startsWith('series-')).length).toBe(35);
   });
 
   it('probes the Trace action at a 600 px viewport too', () => {

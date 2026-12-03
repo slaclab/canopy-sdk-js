@@ -447,6 +447,12 @@ reads `bar-icon`, `tab-min-w`, `tab-max-w` and `tab-underline` under the gate
 only, so a standalone page keeps the bar's own lengths (12px icons, a 1px
 accent), not these literals.
 
+The six series names (`series-1` to `series-6`) are the colours a chart gives
+its curves, in order. Carbon has no token for them either: their standalone
+value is the first six colours of Carbon's categorical data-visualisation
+palette, the light one in `white` and `g10` and the dark one in `g90` and
+`g100`.
+
 ### Versioning
 
 A host stylesheet declares the contract version it was written for as
@@ -460,7 +466,7 @@ the version under its theme ids only.
 
 ### The names
 
-Contract v1 has 35 names, each set by the host as `--canopy-host-<name>` and
+Contract v1 has 41 names, each set by the host as `--canopy-host-<name>` and
 read by the app as `--canopy-<name>`:
 
 | Group    | Names                                                              |
@@ -478,6 +484,7 @@ read by the app as `--canopy-<name>`:
 | Tile bar | `bar-h`, `bar-icon`, `tab-min-w`, `tab-max-w`, `tab-underline`     |
 | Weights  | `weight-medium`                                                    |
 | Layers   | `shadow-dropdown`, `z-dropdown`                                    |
+| Series   | `series-1` … `series-6`                                            |
 
 The tile-bar, weight and layer names have no consumer in `host-contract.css`.
 canopy-screen-runtime reads seven of them:
@@ -491,6 +498,13 @@ canopy-screen-runtime reads seven of them:
 `weight-medium` has no reader yet. The probe rows cover the five tile-bar
 names; `weight-medium` and the two dropdown names have none, since the probe
 runner compares colours, font families and lengths only.
+
+The series names have no consumer in `host-contract.css` either. The viewer
+of canopy-screen-runtime reads them on its Trace tab: while the page is
+hosted, it sends the six resolved colours, in order, to Trace as the series
+colours of the host theme. Trace draws its curves in them and starts again at
+`series-1` after the sixth curve. No viewer element paints a series colour, so
+the series names have no probe row.
 
 ### What the server that delivers the page does
 
@@ -548,7 +562,7 @@ import wiring from '@slaclab/canopy-shell/wiring.json' with { type: 'json' };
   defines every `--canopy-*` variable per Carbon zone, points Carbon's own
   tokens at them, and holds the few component rules that read them.
 - **`tokens.json`.** The contract as data: the version, the four Carbon zones
-  and, for each of the 35 names, its Carbon value per zone and the Carbon
+  and, for each of the 41 names, its Carbon value per zone and the Carbon
   tokens it drives.
 - **`wiring.json`.** The map from every Carbon zone, type and layout token to
   the contract name that drives it, or to the reason it stays Carbon's. It is
