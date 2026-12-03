@@ -314,8 +314,10 @@ const show = (/** @type {unknown} */ v) => (v === '' ? '(unparsable)' : String(v
  *    `tokens.json` literal. Standalone with a `standalone.carbon` branch, the property is
  *    compared to the zone's `--cds-<token>` instead.
  *  - `carbon`: the property equals the zone's `--cds-<token>`.
- *  - `literal`, `mix`: the property equals the value, resolved inside the zone. Standalone, a
- *    `mix` with a `standalone.carbon` branch is compared to the zone's `--cds-<token>` instead.
+ *  - `literal`, `mix`: the property equals the value, resolved inside the zone. A `mix` is an
+ *    expression over contract variables (`color-mix()` for a colour; `min()`, `max()` or
+ *    `calc()` for a length), resolved and compared as the property's kind. Standalone, a `mix`
+ *    with a `standalone.carbon` branch is compared to the zone's `--cds-<token>` instead.
  *  - `inside`: geometry, under `width` only: the element's left and right edges lie within the
  *    box of its nearest ancestor matching the selector, and its box is not empty. Hosted or
  *    standalone alike; the property's own value is not compared.

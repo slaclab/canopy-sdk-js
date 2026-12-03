@@ -80,7 +80,9 @@ const LONGHANDS = [
   'font-family',
   'font-size',
   'height',
+  'max-width',
   'min-height',
+  'min-width',
   'padding-top',
   'width',
   'outline-color',
@@ -191,7 +193,7 @@ describe('hostProbes.json', () => {
         expect(typeof (target as unknown as Record<string, unknown>)[kinds[0]], at).toBe('string');
         if ('hostOnly' in target) {
           expect(target.hostOnly, at).toBe(true);
-          expect(['contract', 'literal'], at).toContain(kinds[0]);
+          expect(['contract', 'literal', 'mix'], at).toContain(kinds[0]);
         }
         if ('standalone' in target) {
           expect(['contract', 'mix'], at).toContain(kinds[0]);
@@ -233,13 +235,14 @@ describe('hostProbes.json', () => {
     expect(seen).toBeGreaterThan(0);
   });
 
-  it('mixes only contract variables', () => {
+  it('mixes only contract variables: color-mix() for a colour, min/max/calc for a length', () => {
     let seen = 0;
     for (const row of PROBES.rows) {
       for (const [property, target] of targets(row)) {
         if (!('mix' in target)) continue;
         const at = `${label(row)}: ${property}`;
-        expect(target.mix, at).toMatch(/^color-mix\(.+\)$/);
+        if (/color$/.test(property)) expect(target.mix, at).toMatch(/^color-mix\(.+\)$/);
+        else expect(target.mix, at).toMatch(/^(min|max|calc)\(.+\)$/);
         const variables = [...target.mix.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]);
         expect(variables.length, at).toBeGreaterThan(0);
         for (const variable of variables) {
@@ -320,8 +323,12 @@ describe('hostProbes.json', () => {
     expect(rows.map((row) => [row.selector + (row.pseudo ?? ''), row.setup])).toEqual([
       ['.canopy-tile-bar', ['dock-second-tile']],
       ['.canopy-tile-bar__close', ['dock-second-tile']],
+      ['.canopy-tile-bar__tab', ['dock-second-tile']],
+      ['.canopy-tile-bar__grip svg', ['dock-second-tile']],
+      ['.canopy-tile-bar__close svg', ['dock-second-tile']],
       ['.canopy-tile-bar__title', ['dock-second-tile']],
       ['.canopy-tile-bar--focused', ['dock-second-tile']],
+      ['.canopy-tile-bar--focused::after', ['dock-second-tile']],
       [
         '.canopy-dock-drop-preview__rect--split .canopy-dock-drop-preview__placeholder',
         ['dock-second-tile', 'hold-tab-drag'],
@@ -344,10 +351,56 @@ describe('hostProbes.json', () => {
     expect(rowsWhere('viewer', '.canopy-tile-bar__title')[0].expect).toEqual({
       'font-family': { contract: 'font-ui' },
     });
-    // The focused tile's bottom hairline carries the accent.
-    expect(rowsWhere('viewer', '.canopy-tile-bar--focused')[0].expect).toEqual({
-      'border-bottom-color': { contract: 'accent' },
+  });
+
+  it('probes the tab widths, the icon size and the accent as the tile bar renders them', () => {
+    // A tab is tab-min-w to tab-max-w wide, never wider than its list.
+    expect(rowsWhere('viewer', '.canopy-tile-bar__tab')[0].expect).toEqual({
+      'min-width': { contract: 'tab-min-w' },
+      'max-width': { mix: 'min(var(--canopy-tab-max-w), 100%)' },
     });
+    // The grip and × icons are bar-icon square under a host; standalone they keep the bar's own
+    // 12px, not the contract's standalone literal.
+    for (const selector of ['.canopy-tile-bar__grip svg', '.canopy-tile-bar__close svg']) {
+      expect(rowsWhere('viewer', selector)[0].expect, selector).toEqual({
+        width: { contract: 'bar-icon', hostOnly: true },
+        height: { contract: 'bar-icon', hostOnly: true },
+      });
+    }
+    // The focused bar's accent is tab-underline thick: its 1px bottom hairline and, under a
+    // host, a band of the rest over the bar's bottom edge. Standalone the hairline alone is the
+    // accent.
+    const [focused, band] = rowsWhere('viewer', '.canopy-tile-bar--focused');
+    expect(focused.pseudo).toBeUndefined();
+    expect(focused.expect).toEqual({
+      'border-bottom-color': { contract: 'accent' },
+      'border-bottom-width': { literal: '1px' },
+    });
+    expect(band.pseudo).toBe('::after');
+    expect(band.expect).toEqual({
+      height: { mix: 'max(0px, calc(var(--canopy-tab-underline) - 1px))', hostOnly: true },
+      'background-color': { contract: 'accent', hostOnly: true },
+    });
+  });
+
+  it('probes the five tile-bar names the tile bar reads, and no weight or layer name', () => {
+    const probed = new Set(
+      PROBES.rows.flatMap((row) =>
+        targets(row).flatMap(([, target]) => {
+          if ('contract' in target) return [target.contract];
+          if (!('mix' in target)) return [];
+          return [...target.mix.matchAll(/var\(--canopy-([a-z0-9-]+)\)/g)].map((m) => m[1]);
+        })
+      )
+    );
+    for (const name of ['bar-h', 'bar-icon', 'tab-min-w', 'tab-max-w', 'tab-underline']) {
+      expect(probed, name).toContain(name);
+    }
+    // weight-medium has no reader in the runtime; the two dropdown names need comparisons the
+    // runner does not make (a weight, a z-index, a shadow).
+    for (const name of ['weight-medium', 'shadow-dropdown', 'z-dropdown']) {
+      expect(probed, name).not.toContain(name);
+    }
   });
 
   it('holds a tab drag over the second tile for the drop highlight, and releases it', () => {
