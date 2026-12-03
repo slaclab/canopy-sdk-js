@@ -41,22 +41,43 @@
   --canopy-tab-underline: 2px;
   --canopy-weight-medium: 500;
   --canopy-z-dropdown: 100;
+  --canopy-series-5: #fa4d56;
 }
 
 .cds--white {
   --canopy-shadow-dropdown: 0 4px 12px rgba(0, 0, 0, 0.1);
+  --canopy-series-1: #6929c4;
+  --canopy-series-2: #1192e8;
+  --canopy-series-3: #005d5d;
+  --canopy-series-4: #9f1853;
+  --canopy-series-6: #570408;
 }
 
 .cds--g10 {
   --canopy-shadow-dropdown: 0 4px 12px rgba(0, 0, 0, 0.1);
+  --canopy-series-1: #6929c4;
+  --canopy-series-2: #1192e8;
+  --canopy-series-3: #005d5d;
+  --canopy-series-4: #9f1853;
+  --canopy-series-6: #570408;
 }
 
 .cds--g90 {
   --canopy-shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --canopy-series-1: #8a3ffc;
+  --canopy-series-2: #33b1ff;
+  --canopy-series-3: #007d79;
+  --canopy-series-4: #ff7eb6;
+  --canopy-series-6: #fff1f1;
 }
 
 .cds--g100 {
   --canopy-shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --canopy-series-1: #8a3ffc;
+  --canopy-series-2: #33b1ff;
+  --canopy-series-3: #007d79;
+  --canopy-series-4: #ff7eb6;
+  --canopy-series-6: #fff1f1;
 }
 
 html[data-canopy-host] .cds--white {
@@ -95,6 +116,12 @@ html[data-canopy-host] .cds--white {
   --canopy-weight-medium: var(--canopy-host-weight-medium, 500);
   --canopy-shadow-dropdown: var(--canopy-host-shadow-dropdown, 0 4px 12px rgba(0, 0, 0, 0.1));
   --canopy-z-dropdown: var(--canopy-host-z-dropdown, 100);
+  --canopy-series-1: var(--canopy-host-series-1, #6929c4);
+  --canopy-series-2: var(--canopy-host-series-2, #1192e8);
+  --canopy-series-3: var(--canopy-host-series-3, #005d5d);
+  --canopy-series-4: var(--canopy-host-series-4, #9f1853);
+  --canopy-series-5: var(--canopy-host-series-5, #fa4d56);
+  --canopy-series-6: var(--canopy-host-series-6, #570408);
   --cds-background: var(--canopy-bg-base);
   --cds-background-hover: var(--canopy-hover-tint);
   --cds-background-inverse: var(--canopy-text-primary);
@@ -232,6 +259,12 @@ html[data-canopy-host] .cds--g10 {
   --canopy-weight-medium: var(--canopy-host-weight-medium, 500);
   --canopy-shadow-dropdown: var(--canopy-host-shadow-dropdown, 0 4px 12px rgba(0, 0, 0, 0.1));
   --canopy-z-dropdown: var(--canopy-host-z-dropdown, 100);
+  --canopy-series-1: var(--canopy-host-series-1, #6929c4);
+  --canopy-series-2: var(--canopy-host-series-2, #1192e8);
+  --canopy-series-3: var(--canopy-host-series-3, #005d5d);
+  --canopy-series-4: var(--canopy-host-series-4, #9f1853);
+  --canopy-series-5: var(--canopy-host-series-5, #fa4d56);
+  --canopy-series-6: var(--canopy-host-series-6, #570408);
   --cds-background: var(--canopy-bg-base);
   --cds-background-hover: var(--canopy-hover-tint);
   --cds-background-inverse: var(--canopy-text-primary);
@@ -369,6 +402,12 @@ html[data-canopy-host] .cds--g90 {
   --canopy-weight-medium: var(--canopy-host-weight-medium, 500);
   --canopy-shadow-dropdown: var(--canopy-host-shadow-dropdown, 0 8px 24px rgba(0, 0, 0, 0.4));
   --canopy-z-dropdown: var(--canopy-host-z-dropdown, 100);
+  --canopy-series-1: var(--canopy-host-series-1, #8a3ffc);
+  --canopy-series-2: var(--canopy-host-series-2, #33b1ff);
+  --canopy-series-3: var(--canopy-host-series-3, #007d79);
+  --canopy-series-4: var(--canopy-host-series-4, #ff7eb6);
+  --canopy-series-5: var(--canopy-host-series-5, #fa4d56);
+  --canopy-series-6: var(--canopy-host-series-6, #fff1f1);
   --cds-background: var(--canopy-bg-base);
   --cds-background-hover: var(--canopy-hover-tint);
   --cds-background-inverse: var(--canopy-text-primary);
@@ -506,6 +545,12 @@ html[data-canopy-host] .cds--g100 {
   --canopy-weight-medium: var(--canopy-host-weight-medium, 500);
   --canopy-shadow-dropdown: var(--canopy-host-shadow-dropdown, 0 8px 24px rgba(0, 0, 0, 0.4));
   --canopy-z-dropdown: var(--canopy-host-z-dropdown, 100);
+  --canopy-series-1: var(--canopy-host-series-1, #8a3ffc);
+  --canopy-series-2: var(--canopy-host-series-2, #33b1ff);
+  --canopy-series-3: var(--canopy-host-series-3, #007d79);
+  --canopy-series-4: var(--canopy-host-series-4, #ff7eb6);
+  --canopy-series-5: var(--canopy-host-series-5, #fa4d56);
+  --canopy-series-6: var(--canopy-host-series-6, #fff1f1);
   --cds-background: var(--canopy-bg-base);
   --cds-background-hover: var(--canopy-hover-tint);
   --cds-background-inverse: var(--canopy-text-primary);

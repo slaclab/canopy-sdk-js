@@ -3,7 +3,7 @@
 // The stylesheet that ships in the pinned `@carbon/styles` is the source of truth; the pin must be
 // the version `@carbon/react` renders with, and the script fails when the two differ. This
 // script parses its four zone blocks (`.cds--white|g10|g90|g100`), enumerates what they declare,
-// and writes `tokens.json`: the 35 contract names, the Carbon token each one aliases standalone,
+// and writes `tokens.json`: the 41 contract names, the Carbon token each one aliases standalone,
 // the literal that token has in each zone (the per-zone fallback of the hosted block) and the
 // Carbon tokens the name drives when hosted.
 //
@@ -72,11 +72,19 @@ const SHADOW_DROPDOWN_LIGHT = '0 4px 12px rgba(0, 0, 0, 0.1)';
 const SHADOW_DROPDOWN_DARK = '0 8px 24px rgba(0, 0, 0, 0.4)';
 
 /**
+ * The first six colours of Carbon's categorical data-visualisation palette, for light and for
+ * dark zones: the fallback of `series-1` to `series-6`. Carbon publishes no token for them.
+ */
+const SERIES_LIGHT = ['#6929c4', '#1192e8', '#005d5d', '#9f1853', '#fa4d56', '#570408'];
+const SERIES_DARK = ['#8a3ffc', '#33b1ff', '#007d79', '#ff7eb6', '#fa4d56', '#fff1f1'];
+
+/**
  * The contract, in its published order. A colour name aliases one Carbon zone token and falls
  * back to that token's literal in each zone. A non-colour name has a fixed literal equal to
  * Carbon's own `:root` constant, so a standalone page keeps its pixels. The tile-bar names that
  * follow `status-error` have no Carbon counterpart: their literal is a chosen default, and
- * `zoneLiterals` gives one literal per zone where light and dark zones differ.
+ * `zoneLiterals` gives one literal per zone where light and dark zones differ. The six series
+ * names are the colours a chart gives its curves, in order.
  */
 export const CONTRACT = [
   ['font-ui', { literal: "'IBM Plex Sans', system-ui, sans-serif" }],
@@ -124,6 +132,10 @@ export const CONTRACT = [
     },
   ],
   ['z-dropdown', { literal: '100' }],
+  ...SERIES_LIGHT.map((light, i) => [
+    `series-${i + 1}`,
+    { zoneLiterals: { white: light, g10: light, g90: SERIES_DARK[i], g100: SERIES_DARK[i] } },
+  ]),
 ];
 
 /** The groups of `wiring.json`, one per family of enumerated token. */

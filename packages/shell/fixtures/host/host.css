@@ -54,6 +54,12 @@
   --canopy-host-weight-medium: 600;
   --canopy-host-shadow-dropdown: 0 6px 18px rgba(1, 2, 3, 0.5);
   --canopy-host-z-dropdown: 101;
+  --canopy-host-series-1: #a01020;
+  --canopy-host-series-2: #a02030;
+  --canopy-host-series-3: #a03040;
+  --canopy-host-series-4: #a04050;
+  --canopy-host-series-5: #a05060;
+  --canopy-host-series-6: #a06070;
 }
 
 [data-theme='probe-b-dark'] {
@@ -93,6 +99,12 @@
   --canopy-host-weight-medium: 400;
   --canopy-host-shadow-dropdown: 0 5px 15px rgba(3, 2, 1, 0.45);
   --canopy-host-z-dropdown: 102;
+  --canopy-host-series-1: #b01020;
+  --canopy-host-series-2: #b02030;
+  --canopy-host-series-3: #b03040;
+  --canopy-host-series-4: #b04050;
+  --canopy-host-series-5: #b05060;
+  --canopy-host-series-6: #b06070;
 }
 
 [data-theme='probe-light'] {
@@ -132,4 +144,10 @@
   --canopy-host-weight-medium: 700;
   --canopy-host-shadow-dropdown: 0 3px 9px rgba(0, 0, 0, 0.15);
   --canopy-host-z-dropdown: 103;
+  --canopy-host-series-1: #c01020;
+  --canopy-host-series-2: #c02030;
+  --canopy-host-series-3: #c03040;
+  --canopy-host-series-4: #c04050;
+  --canopy-host-series-5: #c05060;
+  --canopy-host-series-6: #c06070;
 }

@@ -38,7 +38,13 @@
         "tab-underline": "3px",
         "weight-medium": "600",
         "shadow-dropdown": "0 6px 18px rgba(1, 2, 3, 0.5)",
-        "z-dropdown": "101"
+        "z-dropdown": "101",
+        "series-1": "#a01020",
+        "series-2": "#a02030",
+        "series-3": "#a03040",
+        "series-4": "#a04050",
+        "series-5": "#a05060",
+        "series-6": "#a06070"
       }
     },
     "probe-b-dark": {
@@ -78,7 +84,13 @@
         "tab-underline": "4px",
         "weight-medium": "400",
         "shadow-dropdown": "0 5px 15px rgba(3, 2, 1, 0.45)",
-        "z-dropdown": "102"
+        "z-dropdown": "102",
+        "series-1": "#b01020",
+        "series-2": "#b02030",
+        "series-3": "#b03040",
+        "series-4": "#b04050",
+        "series-5": "#b05060",
+        "series-6": "#b06070"
       }
     },
     "probe-light": {
@@ -118,7 +130,13 @@
         "tab-underline": "1px",
         "weight-medium": "700",
         "shadow-dropdown": "0 3px 9px rgba(0, 0, 0, 0.15)",
-        "z-dropdown": "103"
+        "z-dropdown": "103",
+        "series-1": "#c01020",
+        "series-2": "#c02030",
+        "series-3": "#c03040",
+        "series-4": "#c04050",
+        "series-5": "#c05060",
+        "series-6": "#c06070"
       }
     }
   }
